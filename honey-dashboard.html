@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Honey Co. — local inventory &amp; delivery tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Spectral:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+<!--
+  Chart.js for the Analytics → Sales chart. Loaded from a CDN, so the
+  app is no longer 100% offline-on-load; data still never leaves the
+  machine (charts render entirely client-side from local files).
+  Rationale: docs/project/stack.md. Pinned to a specific version so
+  the rendering surface doesn't drift between sessions.
+-->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"
+        integrity="sha384-vsrfeLOOY6KuIYKDlmVH5UiBmgIdB1oEf7p01YgWHuqmOHfZr374+odEv96n9tNC"
+        crossorigin="anonymous"></script>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <h1>The Honey Co.</h1>
+      <div class="sub">Local inventory &amp; delivery tracker</div>
+    </div>
+    <div class="status" id="status">
+      <span class="dot"></span><span class="mode" id="statusMode">Initialising</span>
+      <span class="detail" id="statusDetail">Checking storage capabilities…</span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <button id="btnConnect" class="primary">Switch folder</button>
+    <button id="btnExport">Export .zip</button>
+    <button id="btnImport">Import data folder</button>
+    <input type="file" id="fileInput" accept=".txt,.ndjson,.zip,application/json,application/zip,text/plain" multiple style="display:none">
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="products" class="active">Products <span class="count" id="tabCountProducts">0</span></button>
+    <button data-tab="supermarkets">Supermarkets <span class="count" id="tabCountSupermarkets">0</span></button>
+    <button data-tab="deliveries">Deliveries <span class="count" id="tabCountDeliveries">0</span></button>
+    <button data-tab="analytics">Analytics</button>
+    <button data-tab="restock">Restock Reminders</button>
+  </nav>
+
+  <!-- Each <section> is rendered into by its matching view script. -->
+  <section id="view-products" class="view"></section>
+  <section id="view-supermarkets" class="view" style="display:none"></section>
+  <section id="view-deliveries" class="view" style="display:none"></section>
+  <section id="view-analytics" class="view" style="display:none"></section>
+  <section id="view-restock" class="view" style="display:none"></section>
+
+  <footer>
+    Data lives in <strong>products.txt</strong>, <strong>supermarkets.txt</strong>, and
+    <strong>deliveries.txt</strong> (newline-delimited JSON) inside the folder you connected —
+    readable &amp; editable in any text editor. Folder access requires a Chromium-based browser
+    (Chrome / Edge / Brave / Opera / Arc); other browsers cannot run this app.
+  </footer>
+
+</div>
+
+<!-- ============== MODAL ============== -->
+<div id="modalBg" class="modal-bg">
+  <div class="modal" id="modal">
+    <button class="x" id="modalClose" aria-label="Close">✕</button>
+    <h3 id="modalTitle">Title</h3>
+    <div class="sub" id="modalSub"></div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- ============== WELCOME / CONNECT OVERLAY ============== -->
+<div id="welcome">
+  <div class="panel">
+    <h2 id="welcomeTitle">Connect your data folder</h2>
+    <div class="lead" id="welcomeLead">First-time setup</div>
+    <p id="welcomeBody">
+      This tracker stores everything as plain <code>.txt</code> files on your computer.
+      Click below and select the <code>data/</code> folder next to this <code>.html</code> file —
+      your browser will ask you to allow access.
+    </p>
+    <p class="hint" id="welcomeHint">
+      Tip: this only needs to happen once. Your browser remembers the folder for next time.
+    </p>
+    <div class="actions">
+      <button id="welcomeConnect" class="primary">Select data folder…</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!--
+  Script load order matters. Each file is a classic <script> (not a
+  module) so it works over file:// without a local server. Files
+  share state via window.* — see js/state.js for the rationale.
+
+  Order: shared state → low-level utilities → views → UI shell → boot.
+-->
+<script src="js/state.js"></script>
+<script src="js/zip.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/views/products.js"></script>
+<script src="js/views/supermarkets.js"></script>
+<script src="js/views/deliveries.js"></script>
+<!--
+  Analytics is split into a folder of files (one per sub-tab + a
+  shared module + the shell). Load order matters: shared.js
+  defines the cross-cutting state and helpers; sales/cyclical/
+  trend.js each define a sub-tab's renderAnalytics* entry point;
+  index.js builds the ANALYTICS_SUBTABS registry that references
+  those by name, so the sub-tab files must load before it.
+-->
+<script src="js/views/analytics/shared.js"></script>
+<script src="js/views/analytics/sales.js"></script>
+<script src="js/views/analytics/cyclical.js"></script>
+<script src="js/views/analytics/trend.js"></script>
+<script src="js/views/analytics/index.js"></script>
+<script src="js/views/restock.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
